@@ -7,6 +7,7 @@ use crate::{
     light::{AmbientLight2d, PointLight2d},
     occluder::{LightOccluder2d, LightOccluder2dShape},
 };
+use crate::light::AreaLight2d;
 
 #[derive(Component, Default, Clone, ShaderType)]
 pub struct ExtractedPointLight2d {
@@ -16,6 +17,18 @@ pub struct ExtractedPointLight2d {
     pub intensity: f32,
     pub falloff: f32,
     pub cast_shadows: u32,
+}
+
+#[derive(Component, Default, Clone, ShaderType)]
+pub struct ExtractedAreaLight2d {
+    pub transform: Vec2,
+    pub width: f32,
+    pub height: f32,
+    pub inv_width: f32,
+    pub inv_height: f32,
+    pub exclusive: u32,
+    pub top_color: LinearRgba,
+    pub bottom_color: LinearRgba,
 }
 
 #[derive(Component, Default, Clone, ShaderType)]
@@ -53,6 +66,36 @@ pub fn extract_point_lights(
                 intensity: point_light.intensity,
                 falloff: point_light.falloff,
                 cast_shadows: if point_light.cast_shadows { 1 } else { 0 },
+            });
+    }
+}
+
+pub fn extract_area_lights(
+    mut commands: Commands,
+    point_light_query: Extract<
+        Query<(
+            &RenderEntity,
+            &AreaLight2d,
+            &GlobalTransform,
+            &ViewVisibility,
+        )>,
+    >,
+) {
+    for (render_entity, area_light, global_transform, view_visibility) in &point_light_query {
+        if !view_visibility.get() {
+            continue;
+        }
+        commands
+            .entity(render_entity.id())
+            .insert(ExtractedAreaLight2d {
+                transform: global_transform.translation().xy(),
+                width: area_light.width,
+                height: area_light.height,
+                inv_width: 1.0 / area_light.width,
+                inv_height: 1.0 / area_light.height,
+                exclusive: if area_light.exclusive { 1 } else { 0 },
+                top_color: area_light.top_color.to_linear(),
+                bottom_color: area_light.bottom_color.to_linear(),
             });
     }
 }

@@ -11,9 +11,9 @@ use bevy::{
     },
 };
 
-use crate::render::extract::ExtractedPointLight2d;
+use crate::render::extract::{ExtractedAreaLight2d, ExtractedPointLight2d};
 
-use super::{LightMapTexture, PointLightMeta, PointLightMetaBuffer};
+use super::{AreaLightMetaBuffer, LightMapTexture, PointLightMeta, PointLightMetaBuffer};
 
 const LIGHT_MAP_TEXTURE: &str = "light_map_texture";
 
@@ -53,6 +53,19 @@ pub fn prepare_point_light_count(
     let meta = PointLightMeta::new(point_lights.iter().len() as u32);
     point_light_count.buffer.set(meta);
     point_light_count
+        .buffer
+        .write_buffer(&render_device, &render_queue);
+}
+
+pub fn prepare_area_light_count(
+    render_device: Res<RenderDevice>,
+    render_queue: Res<RenderQueue>,
+    area_lights: Query<&ExtractedAreaLight2d>,
+    mut area_light_count: ResMut<AreaLightMetaBuffer>,
+) {
+    let meta = PointLightMeta::new(area_lights.iter().len() as u32);
+    area_light_count.buffer.set(meta);
+    area_light_count
         .buffer
         .write_buffer(&render_device, &render_queue);
 }

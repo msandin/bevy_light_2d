@@ -15,7 +15,7 @@ use bevy::{
 
 pub use node::LightMapNode;
 pub use pipeline::LightMapPipeline;
-pub use prepare::{prepare_light_map_texture, prepare_point_light_count};
+pub use prepare::{prepare_light_map_texture, prepare_point_light_count, prepare_area_light_count};
 
 pub const LIGHT_MAP_SHADER: Handle<Shader> =
     Handle::weak_from_u128(320609826414128764415270070474935914193);
@@ -30,6 +30,11 @@ pub struct LightMapTexture {
 
 #[derive(Resource, Default)]
 pub struct PointLightMetaBuffer {
+    pub buffer: UniformBuffer<PointLightMeta>,
+}
+
+#[derive(Resource, Default)]
+pub struct AreaLightMetaBuffer {
     pub buffer: UniformBuffer<PointLightMeta>,
 }
 

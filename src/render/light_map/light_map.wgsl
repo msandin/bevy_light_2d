@@ -1,6 +1,6 @@
 #import bevy_core_pipeline::fullscreen_vertex_shader::FullscreenVertexOutput
 #import bevy_render::view::View
-#import bevy_light_2d::types::{AmbientLight2d, PointLight2d, PointLightMeta};
+#import bevy_light_2d::types::{AmbientLight2d, PointLight2d, PointLightMeta, AreaLight2d, AreaLightMeta};
 #import bevy_light_2d::view_transformations::{
     frag_coord_to_ndc,
     ndc_to_world,
@@ -38,12 +38,38 @@ var sdf: texture_2d<f32>;
 @group(0) @binding(5)
 var sdf_sampler: sampler;
 
+@group(0) @binding(6)
+var<storage> area_lights: array<AreaLight2d>;
+
+@group(0) @binding(7)
+var<uniform> area_light_meta: AreaLightMeta;
+
 @fragment
 fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let pos = ndc_to_world(frag_coord_to_ndc(in.position.xy));
 
     if get_distance(pos) <= 0.0 {
         return vec4(ambient_light.color.rgb, 1.0);
+    }
+
+    var area_color = vec4(0.0, 0.0, 0.0, 0.0);
+
+    for(var i = 0u ; i < area_light_meta.count;i++){
+    //arrayLength(&area_lights)
+        let light = area_lights[i];
+        let h_width = 0.5 * light.width;
+        let h_height = 0.5 * light.height;
+        let light_min_y = light.center.y - h_height;
+        if pos.x >= light.center.x - h_width
+            && pos.x < light.center.x + h_width
+            && pos.y >= light_min_y
+            && pos.y < light.center.y + h_height {
+            let color = mix(light.bottom_color, light.top_color, (pos.y - light_min_y) * light.inv_height);
+            if light.exclusive == 1 {
+                return color;
+            }
+            area_color = area_color + color;
+        }
     }
 
     var lighting_color = ambient_light.color.rgb;
@@ -61,7 +87,7 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
         }
     }
 
-    return vec4(lighting_color, 1.0);
+    return vec4(lighting_color, 1.0) + area_color;
 }
 
 fn square(x: f32) -> f32 {

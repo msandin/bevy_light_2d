@@ -12,10 +12,12 @@ use bevy::render::view::{ViewUniformOffset, ViewUniforms};
 use smallvec::{smallvec, SmallVec};
 
 use crate::render::empty_buffer::EmptyBuffer;
-use crate::render::extract::{ExtractedAmbientLight2d, ExtractedPointLight2d};
+use crate::render::extract::{
+    ExtractedAmbientLight2d, ExtractedAreaLight2d, ExtractedPointLight2d,
+};
 use crate::render::sdf::SdfTexture;
 
-use super::{LightMapPipeline, LightMapTexture, PointLightMetaBuffer};
+use super::{AreaLightMetaBuffer, LightMapPipeline, LightMapTexture, PointLightMetaBuffer};
 
 const LIGHT_MAP_PASS: &str = "light_map_pass";
 const LIGHT_MAP_BIND_GROUP: &str = "light_map_bind_group";
@@ -50,6 +52,8 @@ impl ViewNode for LightMapNode {
             Some(ambient_light_uniform),
             Some(point_light_binding),
             Some(point_light_count_binding),
+            Some(area_light_binding),
+            Some(area_light_count_binding)
         ) = (
             pipeline_cache.get_render_pipeline(light_map_pipeline.pipeline_id),
             world.resource::<ViewUniforms>().uniforms.binding(),
@@ -62,6 +66,11 @@ impl ViewNode for LightMapNode {
                 .binding()
                 .or(world.resource::<EmptyBuffer>().binding()),
             world.resource::<PointLightMetaBuffer>().buffer.binding(),
+            world
+                .resource::<GpuArrayBuffer<ExtractedAreaLight2d>>()
+                .binding()
+                .or(world.resource::<EmptyBuffer>().binding()),
+            world.resource::<AreaLightMetaBuffer>().buffer.binding(),
         )
         else {
             return Ok(());
@@ -77,6 +86,8 @@ impl ViewNode for LightMapNode {
                 point_light_count_binding.clone(),
                 &sdf_texture.sdf.default_view,
                 &light_map_pipeline.sdf_sampler,
+                area_light_binding.clone(),
+                area_light_count_binding.clone(),
             )),
         );
 

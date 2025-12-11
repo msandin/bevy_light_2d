@@ -23,3 +23,20 @@ struct PointLightMeta {
     // WebGL2 structs must be 16 byte aligned.
     _padding: vec3<u32>
 }
+
+struct AreaLight2d {
+    center: vec2f,
+    width: f32,
+    height: f32,
+    inv_width: f32,
+    inv_height: f32,
+    exclusive: u32,
+    top_color: vec4<f32>,
+    bottom_color: vec4<f32>,
+}
+
+struct AreaLightMeta {
+    count: u32,
+    // WebGL2 structs must be 16 byte aligned.
+    _padding: vec3<u32>
+}

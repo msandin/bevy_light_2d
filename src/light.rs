@@ -75,6 +75,35 @@ pub struct PointLight2dBundle {
     pub view_visibility: ViewVisibility,
 }
 
+/// An area light
+#[derive(Component, Clone, Reflect)]
+#[require(SyncToRenderWorld, Transform, Visibility)]
+pub struct AreaLight2d {
+    /// The light's width
+    pub width: f32,
+    /// The light's height
+    pub height: f32,
+    /// Is self light the only light
+    pub exclusive: bool,
+    /// Top color
+    pub top_color: Color,
+    /// Bottom color
+    pub bottom_color: Color,
+}
+
+impl Default for AreaLight2d {
+    /// Returns a 1x1 white [`crate::light::AreaLight2d`].
+    fn default() -> Self {
+        Self {
+            width: 1.0,
+            height: 1.0,
+            exclusive: false,
+            top_color: Color::WHITE,
+            bottom_color: Color::WHITE,
+        }
+    }
+}
+
 /// A component representing how much ambient light to apply to a `Camera2d`.
 ///
 /// - For a darker scene, use a brightness value between `0.0` and `1.0`.

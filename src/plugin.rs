@@ -20,11 +20,11 @@ use crate::{
     render::{
         empty_buffer::{prepare_empty_buffer, EmptyBuffer},
         extract::{
-            extract_ambient_lights, extract_light_occluders, extract_point_lights,
-            ExtractedAmbientLight2d, ExtractedLightOccluder2d, ExtractedPointLight2d,
+            extract_ambient_lights, extract_light_occluders, extract_point_lights, extract_area_lights,
+            ExtractedAmbientLight2d, ExtractedLightOccluder2d, ExtractedPointLight2d, ExtractedAreaLight2d,
         },
         light_map::{
-            prepare_light_map_texture, prepare_point_light_count, LightMapNode, LightMapPass,
+            prepare_light_map_texture, prepare_point_light_count, prepare_area_light_count, LightMapNode, LightMapPass,
             LightMapPipeline, PointLightMetaBuffer, LIGHT_MAP_SHADER,
         },
         lighting::{
@@ -35,6 +35,8 @@ use crate::{
         TYPES_SHADER, VIEW_TRANSFORMATIONS_SHADER,
     },
 };
+use crate::light::AreaLight2d;
+use crate::render::light_map::AreaLightMetaBuffer;
 
 /// A plugin that provides 2d lighting for an app.
 pub struct Light2dPlugin;
@@ -65,15 +67,18 @@ impl Plugin for Light2dPlugin {
         app.add_plugins((
             UniformComponentPlugin::<ExtractedAmbientLight2d>::default(),
             GpuComponentArrayBufferPlugin::<ExtractedPointLight2d>::default(),
+            GpuComponentArrayBufferPlugin::<ExtractedAreaLight2d>::default(),
             GpuComponentArrayBufferPlugin::<ExtractedLightOccluder2d>::default(),
         ))
         .register_type::<AmbientLight2d>()
         .register_type::<PointLight2d>()
+        .register_type::<AreaLight2d>()
         .add_systems(
             PostUpdate,
             (
                 check_visibility::<With<PointLight2d>>,
                 check_visibility::<With<LightOccluder2d>>,
+                check_visibility::<With<AreaLight2d>>,
             )
                 .in_set(VisibilitySystems::CheckVisibility),
         );
@@ -85,6 +90,7 @@ impl Plugin for Light2dPlugin {
         render_app
             .init_resource::<SpecializedRenderPipelines<LightingPipeline>>()
             .init_resource::<PointLightMetaBuffer>()
+            .init_resource::<AreaLightMetaBuffer>()
             .init_resource::<EmptyBuffer>()
             .add_systems(
                 ExtractSchedule,
@@ -92,6 +98,7 @@ impl Plugin for Light2dPlugin {
                     extract_point_lights,
                     extract_light_occluders,
                     extract_ambient_lights,
+                    extract_area_lights,
                 ),
             )
             .add_systems(
@@ -99,6 +106,7 @@ impl Plugin for Light2dPlugin {
                 (
                     prepare_lighting_pipelines.in_set(RenderSet::Prepare),
                     prepare_point_light_count.in_set(RenderSet::Prepare),
+                    prepare_area_light_count.in_set(RenderSet::Prepare),
                     prepare_empty_buffer.in_set(RenderSet::Prepare),
                     prepare_sdf_texture
                         .after(prepare_view_targets)
